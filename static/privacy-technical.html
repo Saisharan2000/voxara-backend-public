@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Voxara — Technical Privacy Supplement</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 720px; margin: 0 auto; padding: 24px 16px; color: #1a1a1a; line-height: 1.6; }
+  h1 { font-size: 22px; margin-bottom: 4px; }
+  h2 { font-size: 18px; margin-top: 32px; border-bottom: 1px solid #e0e0e0; padding-bottom: 6px; }
+  h3 { font-size: 15px; margin-top: 20px; }
+  .date { color: #666; font-size: 14px; margin-bottom: 24px; }
+  .summary { background: #f5f7fa; border-radius: 8px; padding: 16px; margin-bottom: 24px; font-size: 14px; }
+  .summary strong { display: block; margin-bottom: 6px; }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 10px; border: 1px solid #e0e0e0; }
+  th { background: #f5f7fa; font-weight: 600; }
+  ul, ol { padding-left: 20px; }
+  li { margin-bottom: 6px; font-size: 14px; }
+  .warn { background: #fff8e6; border: 1px solid #f0d060; border-radius: 6px; padding: 12px 14px; margin: 12px 0; font-size: 14px; }
+  a { color: #0066cc; }
+  code { background: #f0f0f0; padding: 1px 5px; border-radius: 3px; font-size: 13px; }
+</style>
+</head>
+<body>
+
+<h1>Voxara Technical Privacy Supplement</h1>
+<p class="date">Last updated: June 30, 2026 &middot; Supplements the <a href="/privacy">Voxara Privacy Policy</a></p>
+
+<div class="summary">
+<strong>Plain-language summary</strong>
+Your transcripts are encrypted with a key only you hold. Audio is transcribed on your device whenever your device supports the language; it leaves your device only when your device can't handle a language on its own (or you opt in to a cloud feature). We cannot read your encrypted notes. You can recover your notes on a new device with your 24-word passphrase or your optional Recovery PIN — but if you lose your device and have neither, your data is unrecoverable, and we cannot help.
+</div>
+
+<!-- ================================================================== -->
+<h2>1. What We Collect</h2>
+
+<table>
+<tr><th>Data type</th><th>Where stored</th><th>Encrypted?</th></tr>
+<tr><td>Email address</td><td>Supabase (cloud database)</td><td>No (needed for login)</td></tr>
+<tr><td>Device identifier</td><td>Supabase</td><td>No</td></tr>
+<tr><td>Audio recordings</td><td>Device only (default); S3 cloud only when you opt in to Cloud Enhance</td><td>No (audio is processed then deleted)</td></tr>
+<tr><td>Transcripts</td><td>Supabase</td><td>Yes — AES-256-GCM with your key</td></tr>
+<tr><td>Knowledge nodes</td><td>Supabase</td><td>Yes — AES-256-GCM with your key</td></tr>
+<tr><td>Embeddings</td><td>Supabase (pgvector)</td><td>No — mathematical vectors derived from your text</td></tr>
+<tr><td>Usage events (analytics)</td><td>Supabase (first-party)</td><td>No — event type + timestamp + A/B cohort only; never note content or queries</td></tr>
+<tr><td>Mailing-list email (optional)</td><td>Supabase</td><td>No — stored only if you opt in</td></tr>
+<tr><td>Error reports</td><td>Sentry</td><td>No PII included</td></tr>
+</table>
+
+<h3>About embeddings</h3>
+<p>Embeddings are 384-dimensional numerical vectors that capture the semantic meaning of your text. They are not encrypted because search and Lexi require comparing them. An embedding cannot be reversed into your original words, but it can hint at the general topic of a note (e.g., "this note is about finance"). If this is a concern, you should be aware of this trade-off.</p>
+
+<!-- ================================================================== -->
+<h2>2. How Data Is Stored</h2>
+
+<h3>Transcripts and knowledge nodes</h3>
+<ul>
+  <li>Encrypted on your device using <strong>AES-256-GCM</strong> before being sent to our server.</li>
+  <li>The encryption key is generated on your device and stored in the iOS Keychain (or Android Keystore) with device-only access — it does not sync via iCloud or Google backup.</li>
+  <li>The server stores only the ciphertext, IV (nonce), and authentication tag. The server never stores your encryption key.</li>
+  <li>When you request your data (e.g., viewing a transcript), the encrypted data is sent to your device and decrypted locally.</li>
+</ul>
+
+<h3>Audio recordings</h3>
+<ul>
+  <li><strong>Default (on-device):</strong> Audio is recorded and transcribed entirely on your device — using Apple Speech on iOS (with Whisper as a fallback) — whenever your device supports the language. No audio leaves your phone.</li>
+  <li><strong>Non-English fallback (consent-gated):</strong> Voxara also transcribes non-English on your device when your device supports the language. Only when your device <em>cannot</em> transcribe a language on its own is that recording's audio sent, in real time, to a cloud speech service (Deepgram) to convert it to text — used only to transcribe, not stored on Deepgram's servers or ours. We ask your permission the first time per language.</li>
+  <li><strong>Cloud Enhance (opt-in):</strong> If you choose to enhance accuracy, the audio file is temporarily uploaded to our cloud (AWS S3) and processed by Deepgram, then deleted within 24 hours.</li>
+</ul>
+
+<h3>Encryption key backup &amp; recovery</h3>
+<ul>
+  <li><strong>24-word recovery passphrase.</strong> Your encryption key can be exported as a 24-word passphrase. We never see it. It recovers your encrypted notes on a new device or after reinstalling.</li>
+  <li><strong>Optional Recovery PIN.</strong> You may set a 6-digit Recovery PIN for an easier recovery. Your key is re-encrypted on your device with a key derived from your PIN (Argon2id), and only that <em>PIN-wrapped</em> copy is stored on our servers. Your PIN never leaves your device, so we cannot unwrap that copy without it.</li>
+  <li><strong>Honest limitation of the PIN.</strong> Because a 6-digit PIN has a small range, in the event of a full breach of our servers the PIN-wrapped copy could be guessed offline against the PIN (slowed by the Argon2id cost and our attempt limits, but not impossible). The 24-word passphrase has no such guessable surface — use it if you want maximum security.</li>
+  <li>We never store a usable copy of your key. If you lose your device <em>and</em> have neither your passphrase nor your Recovery PIN, your encrypted notes are permanently unrecoverable.</li>
+</ul>
+
+<!-- ================================================================== -->
+<h2>3. When Data Leaves Your Device</h2>
+
+<p>Your data leaves your device only in these specific situations:</p>
+
+<table>
+<tr><th>Feature</th><th>What is sent</th><th>Where</th><th>Retention</th><th>Consent</th></tr>
+<tr><td>Saving a transcript</td><td>Encrypted ciphertext + IV + auth tag</td><td>Supabase</td><td>Until you delete</td><td>Automatic (core feature)</td></tr>
+<tr><td>Knowledge extraction</td><td>Decrypted transcript text (server-side, in memory only)</td><td>Groq API</td><td>Not retained by Groq</td><td>Automatic (core feature)</td></tr>
+<tr><td>Asking Lexi a question</td><td>Your question + relevant knowledge excerpts (decrypted in memory)</td><td>Anthropic API or Groq API</td><td>Not retained by provider</td><td>First-use consent modal</td></tr>
+<tr><td>Cloud Enhance</td><td>Audio file</td><td>AWS S3, then Deepgram</td><td>Deleted within 24 hours</td><td>Per-use confirmation dialog</td></tr>
+<tr><td>Non-English transcription</td><td>Audio stream</td><td>Deepgram (streaming)</td><td>Not stored</td><td>Per-session consent (24-hour validity)</td></tr>
+<tr><td>Error reports</td><td>Stack traces, device info (no transcript content)</td><td>Sentry</td><td>90-day retention</td><td>Automatic</td></tr>
+</table>
+
+<div class="warn">
+<strong>Important:</strong> During Lexi queries and knowledge extraction, your transcript text is briefly decrypted in server memory to process your request. The decrypted text is never written to disk or logs and the encryption key is zeroed from memory immediately after use. This means Voxara is <em>not</em> end-to-end encrypted in the strictest sense — the server can temporarily access your plaintext during AI processing. Full end-to-end encryption (where the server never sees plaintext) is planned for v1.1.
+</div>
+
+<!-- ================================================================== -->
+<h2>4. AI Processing</h2>
+
+<h3>Providers</h3>
+<ul>
+  <li><strong>Groq</strong> — Powers knowledge extraction and Lexi responses.</li>
+  <li><strong>Anthropic</strong> — May also power Lexi responses.</li>
+  <li><strong>Deepgram</strong> — Cloud speech-to-text, used only as a fallback when your device can't transcribe a language on its own (and for optional Cloud Enhance).</li>
+</ul>
+
+<h3>What is sent to AI providers</h3>
+<p>When you use Lexi or save a voice note, the following may be sent to our AI providers:</p>
+<ul>
+  <li>Your transcript text (decrypted on our server, in memory only)</li>
+  <li>Your query text</li>
+  <li>Relevant knowledge excerpts from your notes</li>
+</ul>
+<p>We <strong>never</strong> send your email address, name, user ID, encryption key, or other personally identifiable metadata to AI providers.</p>
+
+<h3>Data retention by AI providers</h3>
+<p>Per our agreements with Groq and Anthropic, they do not retain your data after generating a response and do not use your data to train their models. Deepgram processes audio in real time and does not store your recordings.</p>
+
+<h3>Key transmission security</h3>
+<p>Your encryption key is transmitted over TLS 1.2+ (HTTPS) when sent to our server for decryption during Lexi queries. The key is held in memory only for the duration of the request and is then securely zeroed.</p>
+
+<!-- ================================================================== -->
+<h2>5. Data Deletion</h2>
+
+<h3>Account deletion</h3>
+<p>When you delete your account (Settings &rarr; Delete Account), the following happens:</p>
+<ol>
+  <li>All your transcripts are permanently deleted from the database.</li>
+  <li>All your knowledge nodes are permanently deleted.</li>
+  <li>All your embeddings are permanently deleted.</li>
+  <li>Your account record is removed.</li>
+  <li>Any audio files in cloud storage (S3) are deleted.</li>
+  <li>Your encryption key (and any PIN-wrapped escrow copy) is removed.</li>
+  <li>Consent records are anonymized rather than deleted — identifying details (name, email, IP address) are removed, keeping only a non-identifying record that consent was given, as required by law.</li>
+</ol>
+<p>This action is irreversible. We cannot recover your data after deletion.</p>
+
+<h3>Cloud Enhance audio cleanup</h3>
+<p>Audio files uploaded for Cloud Enhance are stored in a temporary location (S3 <code>temp/</code> prefix) and are automatically deleted within 24 hours by a scheduled cleanup job that runs every hour, regardless of whether you delete your account.</p>
+
+<h3>Data retention periods</h3>
+<table>
+<tr><th>Data type</th><th>Retention</th></tr>
+<tr><td>Encrypted transcripts &amp; knowledge nodes</td><td>Until you delete them or your account</td></tr>
+<tr><td>Cloud Enhance audio</td><td>24 hours (automatic deletion)</td></tr>
+<tr><td>Permanent audio files (if stored)</td><td>365 days, then permanently deleted; moved to cold storage after 90 days</td></tr>
+<tr><td>IP addresses (consent records)</td><td>90 days full IP, then automatically anonymized</td></tr>
+<tr><td>Error reports (Sentry)</td><td>90 days</td></tr>
+<tr><td>Legal/financial records</td><td>7 years (regulatory requirement)</td></tr>
+<tr><td>Soft-deleted items (trash)</td><td>30-day recovery window, then purged</td></tr>
+</table>
+
+<!-- ================================================================== -->
+<h2>6. Third-Party Services</h2>
+
+<table>
+<tr><th>Service</th><th>Purpose</th><th>Data shared</th></tr>
+<tr><td>Supabase</td><td>Database hosting (PostgreSQL)</td><td>Encrypted transcripts, knowledge nodes, embeddings, account info</td></tr>
+<tr><td>AWS S3</td><td>Temporary audio storage (Cloud Enhance only)</td><td>Audio files (deleted within 24 hours)</td></tr>
+<tr><td>Groq</td><td>AI language model (knowledge extraction, Lexi)</td><td>Transcript text, queries (not retained)</td></tr>
+<tr><td>Anthropic</td><td>AI language model (Lexi for paid plans)</td><td>Transcript text, queries (not retained)</td></tr>
+<tr><td>Deepgram</td><td>Cloud speech-to-text (fallback only — when your device can't transcribe a language)</td><td>Audio stream (not stored)</td></tr>
+<tr><td>Sentry</td><td>Error monitoring</td><td>Stack traces, device info (no PII, no transcript content)</td></tr>
+<tr><td>Apple App Store / Google Play</td><td>App distribution</td><td>Account/download info (Voxara is free — no purchases)</td></tr>
+</table>
+
+<!-- ================================================================== -->
+<h2>7. What We Cannot Do</h2>
+
+<ul>
+  <li>We cannot read your encrypted transcripts or knowledge nodes without your encryption key.</li>
+  <li>We cannot recover your data if you lose your device and have neither your recovery passphrase nor your Recovery PIN.</li>
+  <li>We cannot prevent AI providers from receiving your decrypted text during Lexi queries (this is how the feature works).</li>
+  <li>We cannot guarantee that embeddings reveal zero information about your content (they hint at topics).</li>
+</ul>
+
+<!-- ================================================================== -->
+<h2>8. Limitations and Disclaimers</h2>
+
+<ul>
+  <li><strong>Not HIPAA-compliant.</strong> Voxara is not designed for storing protected health information. Do not use Voxara for medical records, therapy notes, or health-related data that requires HIPAA compliance.</li>
+  <li><strong>Not for legal evidence.</strong> Voxara does not enforce chain-of-custody requirements. Transcripts should not be used as legal evidence without independent verification.</li>
+  <li><strong>Embeddings are not encrypted.</strong> The mathematical representations of your text are stored unencrypted to enable search. They cannot be reversed into your original words but may reveal general topics.</li>
+  <li><strong>Server-side decryption during AI features.</strong> When you use Lexi or save a note (triggering knowledge extraction), the server briefly decrypts your text in memory. This is a necessary trade-off for AI functionality.</li>
+  <li><strong>Lost key = lost data.</strong> If you lose access to your device and have not exported your 24-word recovery passphrase, your encrypted notes are permanently unrecoverable. We strongly recommend exporting and safely storing your passphrase.</li>
+</ul>
+
+<!-- ================================================================== -->
+<h2>9. Future Plans (v1.1)</h2>
+
+<ul>
+  <li><strong>Optional iCloud Keychain sync</strong> — Opt-in sync of your encryption key via iCloud Keychain, so it automatically appears on your other Apple devices. Off by default.</li>
+  <li><strong>Data export</strong> — Export your decrypted transcripts and knowledge nodes in a portable format.</li>
+  <li><strong>Enhanced privacy controls</strong> — More granular control over which features can access your decrypted data.</li>
+</ul>
+
+<!-- ================================================================== -->
+<h2>10. Contact</h2>
+
+<p>For privacy questions or data requests: <a href="mailto:contact@example.com">contact@example.com</a></p>
+<p>Grievance Officer (India): <a href="mailto:grievance@voxara.store">grievance@voxara.store</a></p>
+
+</body>
+</html>

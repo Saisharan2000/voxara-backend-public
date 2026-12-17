@@ -1,0 +1,35 @@
+# Dev utilities — not needed in production image
+signin_founder.py
+verify_founder.py
+set_founder_role.py
+debug_billing.ps1
+debug_*.py
+fix_*.py
+get_*.py
+apply_migration*.py
+run_slice*.py
+run_tests*.py
+diagnose_*.py
+conftest.py
+
+# Test artefacts
+pytest_output.txt
+coverage_run.txt
+chat_test_results.txt
+knowledge_agent_tests_latest.txt
+*_tests_latest.txt
+
+# Environment / secrets
+.env
+.env.*
+!.env.production.template
+
+# Python bytecode
+__pycache__/
+*.pyc
+*.pyo
+
+# Virtual environments
+venv/
+.venv/
+env/

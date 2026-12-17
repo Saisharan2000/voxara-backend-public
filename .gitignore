@@ -1,0 +1,68 @@
+# ─── Python bytecode ─────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# ─── Virtual environment ─────────────────────────────────────────────────────
+venv/
+.venv/
+env/
+.env/
+ENV/
+
+# ─── Distribution / packaging ────────────────────────────────────────────────
+*.egg-info/
+*.egg
+dist/
+build/
+*.dist-info/
+
+# ─── Environment — never commit secrets ──────────────────────────────────────
+.env
+.env.dev
+.env.prod
+.env.local
+!.env.example
+
+# ---------------- credential text files never commit ------------
+credentials.txt
+
+# ─── Google / service account credentials ────────────────────────────────────
+google-credentials.json
+*credentials*.json
+service-account*.json
+*.pem
+
+# ─── Testing ─────────────────────────────────────────────────────────────────
+.pytest_cache/
+.benchmarks/
+.coverage
+htmlcov/
+coverage.xml
+*.cover
+.hypothesis/
+
+# ─── Logs ────────────────────────────────────────────────────────────────────
+*.log
+
+# ─── Debug / output text files ───────────────────────────────────────────────
+chat_test_results.txt
+coverage_run.txt
+
+# ─── Node (shouldn't be here but present) ────────────────────────────────────
+node_modules/
+
+# ─── IDE ─────────────────────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# ─── macOS ───────────────────────────────────────────────────────────────────
+.DS_Store
+
+# ─── Windows ─────────────────────────────────────────────────────────────────
+Thumbs.db
+desktop.ini

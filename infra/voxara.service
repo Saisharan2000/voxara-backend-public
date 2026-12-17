@@ -1,0 +1,41 @@
+[Unit]
+Description=Voxara Backend API (FastAPI + uvicorn)
+Documentation=https://github.com/your-org/voice-notes-ai
+After=network.target network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/opt/voxara/backend_v2
+
+# Load production environment variables
+EnvironmentFile=/opt/voxara/backend_v2/.env.production
+
+# Start uvicorn directly (not via main.py — avoids SERVER_RELOAD=true risk)
+ExecStart=/opt/voxara/backend_v2/venv/bin/uvicorn api.app:app \
+    --host 127.0.0.1 \
+    --port 8000 \
+    --workers 2 \
+    --log-level warning \
+    --access-log \
+    --no-use-colors
+
+# Restart policy: always restart, with backoff
+Restart=always
+RestartSec=10s
+StartLimitInterval=5min
+StartLimitBurst=3
+
+# Logging
+StandardOutput=append:/var/log/voxara/backend.log
+StandardError=append:/var/log/voxara/backend-error.log
+
+# Security hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/opt/voxara /var/log/voxara /tmp
+
+[Install]
+WantedBy=multi-user.target

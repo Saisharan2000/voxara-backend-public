@@ -1,0 +1,30 @@
+version: "3.9"
+
+services:
+  api:
+    build: .
+    restart: always
+    # infra-01 (2026-10-04): 1 worker + memory cap so Life as Content can share this t3.small.
+    # Overrides the Dockerfile CMD, so no image rebuild is needed.
+    command: ["uvicorn", "api.app:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
+    mem_limit: 1100m
+    ports:
+      - "127.0.0.1:8000:8000"   # nginx proxies api.voxara.store -> 127.0.0.1:8000; stops Docker bypassing ufw
+    env_file:
+      - .env.production
+    volumes:
+      - ./secrets:/app/secrets:ro
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    # Track 27 Phase 27.6 — CloudWatch log shipping
+    # NOTE: EC2 IAM role must have CloudWatchAgentServerPolicy attached (founder task)
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: ap-south-1
+        awslogs-group: /voxara/backend
+        awslogs-stream: production
