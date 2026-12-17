@@ -93,7 +93,7 @@ class TopUser(BaseModel):
     class Config:
         json_schema_extra = {
             "example": {
-                "user_id": "cfff83b7-1680-4206-bebb-7de7fdeaf11d",
+                "user_id": "00000000-0000-0000-0000-000000000001",
                 "email": "user@example.com",
                 "transcript_count": 47,
                 "knowledge_node_count": 23

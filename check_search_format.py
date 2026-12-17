@@ -8,7 +8,7 @@ async def main():
     engine = SearchEngine(get_supabase_client(use_service_role=True))
     results = await engine.hybrid_search(
         query='Python',
-        user_id=UUID('cfff83b7-1680-4206-bebb-7de7fdeaf11d'),
+        user_id=UUID('00000000-0000-0000-0000-000000000001'),
         limit=10
     )
     print(f"Results: {len(results)}")
